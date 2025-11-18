@@ -21,7 +21,7 @@ import { Textarea } from '../ui/textarea';
 
 interface AddLinkDialogProps {
   children: ReactNode;
-  onAddLink: (link: Link) => void;
+  onAddLink: (link: Omit<Link, 'id' | 'clicks' | 'createdAt'>) => void;
 }
 
 export function AddLinkDialog({ children, onAddLink }: AddLinkDialogProps) {
@@ -73,15 +73,12 @@ export function AddLinkDialog({ children, onAddLink }: AddLinkDialogProps) {
       });
       return;
     }
-    const newLink: Link = {
-      id: new Date().getTime().toString(),
+    const newLinkData = {
       title,
       description,
       url,
-      clicks: 0,
-      createdAt: new Date().toISOString(),
     };
-    onAddLink(newLink);
+    onAddLink(newLinkData);
     setOpen(false);
     // Reset form
     setUrl('');

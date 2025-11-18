@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import Image from 'next/image';
+import { collection, query, orderBy } from 'firebase/firestore';
 import type { Link } from '@/lib/definitions';
 import { mockLinks } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -9,32 +10,45 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Link2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  FirebaseClientProvider,
+  initiateAnonymousSignIn,
+  useCollection,
+  useFirebase,
+  useMemoFirebase,
+} from '@/firebase';
 
-const LOCAL_STORAGE_KEY = 'hublink-links';
+function UserProfileContent({ username }: { username: string }) {
+  const { firestore, auth, user, isUserLoading } = useFirebase();
 
-export default function UserProfile({ username }: { username: string }) {
-  const [links, setLinks] = useState<Link[]>([]);
-  const [loading, setLoading] = useState(true);
+  const linksCollection = useMemoFirebase(
+    () =>
+      user ? collection(firestore, `users/${user.uid}/links`) : null,
+    [firestore, user]
+  );
+  const linksQuery = useMemoFirebase(
+    () =>
+      linksCollection
+        ? query(linksCollection, orderBy('createdAt', 'desc'))
+        : null,
+    [linksCollection]
+  );
+  const { data: links, isLoading: isLoadingLinks } = useCollection<Link>(linksQuery);
+
   const userImage = PlaceHolderImages.find((p) => p.id === 'user-avatar');
   const backgroundImageUrl =
     'https://images.unsplash.com/photo-1500964757637-c85e8a162699?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxiZWF1dGlmdWwlMjBsYW5kc2NhcGV8ZW58MHx8fHwxNzAzMDk0NDYxfDA&ixlib=rb-4.0.3&q=80&w=1080';
 
   useEffect(() => {
-    try {
-      const storedLinks = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (storedLinks) {
-        setLinks(JSON.parse(storedLinks));
-      } else {
-        // Fallback to mockLinks if nothing is in localStorage
-        setLinks(mockLinks);
-      }
-    } catch (error) {
-      console.error('Failed to parse links from localStorage', error);
-      setLinks(mockLinks);
-    } finally {
-      setLoading(false);
+    // For demo purposes, we'll use a mock user ID.
+    // In a real app, you'd get this from the URL param `username`
+    // and look up the real user ID.
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
     }
-  }, []);
+  }, [isUserLoading, user, auth]);
+
+  const loading = isUserLoading || isLoadingLinks;
 
   return (
     <div className="relative min-h-screen bg-background text-foreground">
@@ -72,7 +86,7 @@ export default function UserProfile({ username }: { username: string }) {
               <Skeleton className="h-[76px] w-full" />
             </div>
           ) : (
-            links.map((link) => (
+            links?.map((link) => (
               <Button
                 key={link.id}
                 asChild
@@ -100,7 +114,7 @@ export default function UserProfile({ username }: { username: string }) {
               </Button>
             ))
           )}
-          {!loading && links.length === 0 && (
+          {!loading && links?.length === 0 && (
             <div className="rounded-md bg-white/80 p-8 text-center text-muted-foreground">
               No links have been added yet.
             </div>
@@ -118,5 +132,13 @@ export default function UserProfile({ username }: { username: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function UserProfile({ username }: { username: string }) {
+  return (
+    <FirebaseClientProvider>
+      <UserProfileContent username={username} />
+    </FirebaseClientProvider>
   );
 }

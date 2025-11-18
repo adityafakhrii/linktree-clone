@@ -1,10 +1,12 @@
+import { FieldValue } from 'firebase/firestore';
+
 export type Link = {
   id: string;
   title: string;
   description: string;
   url: string;
   clicks: number;
-  createdAt: string;
+  createdAt: string | FieldValue;
 };
 
 export type AiInsight = {
