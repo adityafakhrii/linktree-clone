@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BrainCircuit, PlusCircle, Terminal } from 'lucide-react';
 import type { Link } from '@/lib/definitions';
 import { mockLinks as initialLinks } from '@/lib/data';
@@ -15,17 +15,44 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { AddLinkDialog } from '@/components/dashboard/add-link-dialog';
 import LinkList from '@/components/dashboard/link-list';
 
+const LOCAL_STORAGE_KEY = 'hublink-links';
+
 export default function DashboardPage() {
-  const [links, setLinks] = useState<Link[]>(initialLinks);
+  const [links, setLinks] = useState<Link[]>([]);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [showReasoning, setShowReasoning] = useState(false);
   const [reasoning, setReasoning] = useState('');
+  const [isClient, setIsClient] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setIsClient(true);
+    try {
+      const storedLinks = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (storedLinks) {
+        setLinks(JSON.parse(storedLinks));
+      } else {
+        setLinks(initialLinks);
+      }
+    } catch (error) {
+      console.error('Failed to parse links from localStorage', error);
+      setLinks(initialLinks);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isClient) {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(links));
+      } catch (error) {
+        console.error('Failed to save links to localStorage', error);
+      }
+    }
+  }, [links, isClient]);
 
   const handleUpdateLink = (updatedLink: Link) => {
     setLinks((prevLinks) =>
@@ -120,15 +147,6 @@ export default function DashboardPage() {
             </Button>
           </div>
         </div>
-
-        <Alert>
-          <Terminal className="h-4 w-4" />
-          <AlertTitle>Heads up!</AlertTitle>
-          <AlertDescription>
-            This is a demo. Link data is not persisted. Changes will be lost on
-            refresh.
-          </AlertDescription>
-        </Alert>
 
         <LinkList
           links={links}
