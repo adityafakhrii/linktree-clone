@@ -60,15 +60,14 @@ export default function AppearancePage() {
         } finally {
           setIsLoading(false);
         }
-      } else if (!user) {
-         // If there's no user, we might be waiting for auth
-         setIsLoading(true);
-      } else {
-        setIsLoading(false);
+      } else if (user === null) {
+         // If there's no user, we might be waiting for auth or user is not logged in.
+         // if auth is loading, we wait. if not loading, we can stop.
+         setIsLoading(false);
       }
     };
     fetchTheme();
-  }, [user, themeRef, toast]);
+  }, [user, toast]);
 
 
   const handleThemeChange = (key: keyof Theme, value: string) => {

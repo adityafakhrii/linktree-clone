@@ -3,9 +3,9 @@
 /**
  * @fileOverview Optimizes the order of links based on visitor behavior.
  *
- * - optimizeLinkOrder - A function that optimizes the order of links based on visitor behavior.
- * - OptimizeLinkOrderInput - The input type for the optimizeLinkOrder function.
- * - OptimizeLinkOrderOutput - The return type for the optimizeLinkOrder function.
+ * - optimizeLinkOrderFlow - The Genkit flow for this functionality.
+ * - OptimizeLinkOrderInput - The input type for the flow.
+ * - OptimizeLinkOrderOutput - The return type for the flow.
  */
 
 import {ai} from '@/ai/genkit';
@@ -33,9 +33,6 @@ const OptimizeLinkOrderOutputSchema = z.object({
 
 export type OptimizeLinkOrderOutput = z.infer<typeof OptimizeLinkOrderOutputSchema>;
 
-export async function optimizeLinkOrder(input: OptimizeLinkOrderInput): Promise<OptimizeLinkOrderOutput> {
-  return optimizeLinkOrderFlow(input);
-}
 
 const optimizeLinkOrderPrompt = ai.definePrompt({
   name: 'optimizeLinkOrderPrompt',
@@ -75,7 +72,7 @@ const optimizeLinkOrderPrompt = ai.definePrompt({
   `,
 });
 
-const optimizeLinkOrderFlow = ai.defineFlow(
+export const optimizeLinkOrderFlow = ai.defineFlow(
   {
     name: 'optimizeLinkOrderFlow',
     inputSchema: OptimizeLinkOrderInputSchema,

@@ -2,9 +2,9 @@
 /**
  * @fileOverview AI tool to suggest compelling link titles and descriptions when a link is pasted.
  *
- * - suggestLinkTitleAndDescription - A function that handles the link title and description suggestion process.
- * - SuggestLinkTitleAndDescriptionInput - The input type for the suggestLinkTitleAndDescription function.
- * - SuggestLinkTitleAndDescriptionOutput - The return type for the suggestLinkTitleAndDescription function.
+ * - suggestLinkTitleAndDescriptionFlow - The Genkit flow for this functionality.
+ * - SuggestLinkTitleAndDescriptionInput - The input type for the flow.
+ * - SuggestLinkTitleAndDescriptionOutput - The return type for the flow.
  */
 
 import {ai} from '@/ai/genkit';
@@ -21,9 +21,6 @@ const SuggestLinkTitleAndDescriptionOutputSchema = z.object({
 });
 export type SuggestLinkTitleAndDescriptionOutput = z.infer<typeof SuggestLinkTitleAndDescriptionOutputSchema>;
 
-export async function suggestLinkTitleAndDescription(input: SuggestLinkTitleAndDescriptionInput): Promise<SuggestLinkTitleAndDescriptionOutput> {
-  return suggestLinkTitleAndDescriptionFlow(input);
-}
 
 const prompt = ai.definePrompt({
   name: 'suggestLinkTitleAndDescriptionPrompt',
@@ -36,7 +33,7 @@ const prompt = ai.definePrompt({
   Link: {{{link}}} `,
 });
 
-const suggestLinkTitleAndDescriptionFlow = ai.defineFlow(
+export const suggestLinkTitleAndDescriptionFlow = ai.defineFlow(
   {
     name: 'suggestLinkTitleAndDescriptionFlow',
     inputSchema: SuggestLinkTitleAndDescriptionInputSchema,
