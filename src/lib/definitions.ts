@@ -16,3 +16,9 @@ export type AiInsight = {
   date: string;
   icon: React.ElementType;
 };
+
+export type Theme = {
+  primaryColor: string;
+  backgroundColor: string;
+  fontFamily: string;
+};

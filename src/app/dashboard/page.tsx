@@ -7,6 +7,7 @@ import {
   query,
   orderBy,
   doc,
+  serverTimestamp,
 } from 'firebase/firestore';
 import type { Link as LinkType } from '@/lib/definitions';
 import { optimizeLinkOrder } from '@/app/actions';
@@ -58,7 +59,15 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+      initiateAnonymousSignIn(auth).then((userCredential) => {
+        if (userCredential && typeof window !== 'undefined') {
+          // Store the anonymous user ID to be used by the public page
+          localStorage.setItem('anonymousUserId', userCredential.user.uid);
+        }
+      });
+    } else if (user && typeof window !== 'undefined') {
+      // If user is already logged in, ensure their ID is in local storage
+      localStorage.setItem('anonymousUserId', user.uid);
     }
   }, [isUserLoading, user, auth]);
 
@@ -97,7 +106,7 @@ export default function DashboardPage() {
     const newLink = {
         ...newLinkData,
         clicks: 0,
-        createdAt: new Date().toISOString(),
+        createdAt: serverTimestamp(),
     }
     addDocumentNonBlocking(linksCollection, newLink);
     toast({

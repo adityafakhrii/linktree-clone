@@ -1,8 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
-import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
+import {
+  collection,
+  query,
+  orderBy,
+  doc,
+  getDoc,
+  Firestore,
+} from 'firebase/firestore';
 import type { Link } from '@/lib/definitions';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from '@/components/ui/button';
@@ -11,20 +17,47 @@ import { Link2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   FirebaseClientProvider,
-  initiateAnonymousSignIn,
   useCollection,
   useFirebase,
   useMemoFirebase,
 } from '@/firebase';
 import type { Theme } from '@/app/dashboard/appearance/page';
 
+async function getTheme(
+  firestore: Firestore,
+  userId: string
+): Promise<Theme> {
+  const themeRef = doc(firestore, `users/${userId}/themes/active`);
+  const docSnap = await getDoc(themeRef);
+  if (docSnap.exists()) {
+    return docSnap.data() as Theme;
+  } else {
+    // fallback to default if no theme is set
+    return {
+      primaryColor: '#000080',
+      backgroundColor: '#FFFFFF',
+      fontFamily: 'Roboto',
+    };
+  }
+}
+
 function UserProfileContent({ username }: { username: string }) {
-  const { firestore, auth, user, isUserLoading } = useFirebase();
+  const { firestore } = useFirebase();
+  const [userId, setUserId] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme | null>(null);
 
+  useEffect(() => {
+    // On the client, retrieve the userId from localStorage.
+    // This ensures we're fetching data for the correct anonymous user.
+    const storedUserId = localStorage.getItem('anonymousUserId');
+    if (storedUserId) {
+      setUserId(storedUserId);
+    }
+  }, []);
+
   const linksCollection = useMemoFirebase(
-    () => (user ? collection(firestore, `users/${user.uid}/links`) : null),
-    [firestore, user]
+    () => (userId ? collection(firestore, `users/${userId}/links`) : null),
+    [firestore, userId]
   );
   const linksQuery = useMemoFirebase(
     () =>
@@ -33,50 +66,43 @@ function UserProfileContent({ username }: { username: string }) {
         : null,
     [linksCollection]
   );
-  const { data: links, isLoading: isLoadingLinks } = useCollection<Link>(
-    linksQuery
-  );
+  const {
+    data: links,
+    isLoading: isLoadingLinks,
+    error,
+  } = useCollection<Link>(linksQuery);
 
   const userImage = PlaceHolderImages.find((p) => p.id === 'user-avatar');
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      initiateAnonymousSignIn(auth);
+    if (userId) {
+      getTheme(firestore, userId).then(setTheme);
     }
-  }, [isUserLoading, user, auth]);
+  }, [userId, firestore]);
 
-  useEffect(() => {
-    const fetchTheme = async () => {
-      if (user) {
-        const themeRef = doc(firestore, `users/${user.uid}/themes/active`);
-        const docSnap = await getDoc(themeRef);
-        if (docSnap.exists()) {
-          setTheme(docSnap.data() as Theme);
-        } else {
-          // fallback to default if no theme is set
-          setTheme({
-            primaryColor: '#000080',
-            backgroundColor: '#FFFFFF',
-            fontFamily: 'Roboto',
-          });
-        }
-      }
-    };
-    fetchTheme();
-  }, [user, firestore]);
+  const loading = isLoadingLinks || !theme || !userId;
 
-  const loading = isUserLoading || isLoadingLinks || !theme;
-  
-  const dynamicStyles = theme ? {
-    '--public-bg-color': theme.backgroundColor,
-    '--public-primary-color': theme.primaryColor,
-    '--public-font-family': theme.fontFamily,
-    'fontFamily': 'var(--public-font-family)',
-    'backgroundColor': 'var(--public-bg-color)',
-  } as React.CSSProperties : {};
-  
-  const textColor = theme && (theme.backgroundColor === '#000000' || theme.backgroundColor === '#191970') ? '#FFFFFF' : '#000000';
-  const buttonTextColor = theme && (theme.primaryColor === '#FFFFFF' || theme.primaryColor === '#F0F0F0') ? '#000000' : '#FFFFFF';
+  const dynamicStyles = theme
+    ? ({
+        '--public-bg-color': theme.backgroundColor,
+        '--public-primary-color': theme.primaryColor,
+        '--public-font-family': theme.fontFamily,
+        fontFamily: 'var(--public-font-family)',
+        backgroundColor: 'var(--public-bg-color)',
+      } as React.CSSProperties)
+    : {};
+
+  const textColor =
+    theme &&
+    (theme.backgroundColor === '#000000' ||
+      theme.backgroundColor === '#191970')
+      ? '#FFFFFF'
+      : '#000000';
+  const buttonTextColor =
+    theme &&
+    (theme.primaryColor === '#FFFFFF' || theme.primaryColor === '#F0F0F0')
+      ? '#000000'
+      : '#FFFFFF';
   const buttonBgColor = theme ? theme.primaryColor : 'transparent';
 
   return (
@@ -92,7 +118,9 @@ function UserProfileContent({ username }: { username: string }) {
           )}
           <AvatarFallback>U</AvatarFallback>
         </Avatar>
-        <h1 className="mt-4 text-2xl font-bold" style={{ color: textColor }}>@{username}</h1>
+        <h1 className="mt-4 text-2xl font-bold" style={{ color: textColor }}>
+          @{username}
+        </h1>
         <p className="mt-1 text-center" style={{ color: textColor }}>
           Welcome to my page! Here are all my important links.
         </p>
@@ -110,14 +138,16 @@ function UserProfileContent({ username }: { username: string }) {
                 key={link.id}
                 asChild
                 className="h-auto w-full transform p-4 text-center transition-transform hover:scale-105"
-                style={{ backgroundColor: buttonBgColor, color: buttonTextColor, border: `2px solid ${buttonTextColor}` }}
+                style={{
+                  backgroundColor: buttonBgColor,
+                  color: buttonTextColor,
+                  border: `2px solid ${buttonTextColor}`,
+                }}
               >
                 <a href={link.url} target="_blank" rel="noopener noreferrer">
                   <div className="flex w-full items-center">
                     <div className="flex-1 text-left">
-                      <p className="font-semibold">
-                        {link.title}
-                      </p>
+                      <p className="font-semibold">{link.title}</p>
                       {link.description && (
                         <p className="text-sm opacity-90">
                           {link.description}
@@ -134,7 +164,13 @@ function UserProfileContent({ username }: { username: string }) {
             ))
           )}
           {!loading && links?.length === 0 && (
-            <div className="rounded-md bg-white/80 p-8 text-center text-muted-foreground">
+            <div
+              className="rounded-md p-8 text-center text-muted-foreground"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                color: '#333',
+              }}
+            >
               No links have been added yet.
             </div>
           )}
