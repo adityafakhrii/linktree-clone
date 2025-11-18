@@ -120,7 +120,7 @@ export default function DashboardPage() {
   };
 
   const handleAddLink = (
-    newLinkData: Omit<LinkType, 'id' | 'clicks' | 'createdAt' | 'position'>
+    newLinkData: Omit<LinkType, 'id' | 'clicks' | 'createdAt' | 'updatedAt' | 'position'>
   ) => {
     if (!linksCollection) {
       toast({
