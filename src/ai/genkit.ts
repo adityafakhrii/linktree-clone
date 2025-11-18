@@ -1,8 +1,8 @@
-'use server';
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/google-genai';
 
-// Initialize Genkit and export the 'ai' object FIRST
+// Initialize Genkit and export the 'ai' object.
+// Flows are now imported and registered in dev.ts to avoid circular dependencies.
 export const ai = genkit({
   plugins: [
     googleAI({
@@ -12,8 +12,3 @@ export const ai = genkit({
   logLevel: 'debug',
   enableTracingAndMetrics: true,
 });
-
-// Import flows AFTER 'ai' has been exported to avoid circular dependencies
-import './flows/suggest-link-title-and-description';
-import './flows/optimize-link-order';
-import './ai-notifications-and-insights';
