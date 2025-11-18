@@ -90,7 +90,7 @@ export default function DashboardPage() {
     () => orderedLinks || linksData,
     [orderedLinks, linksData]
   );
-  
+
   useEffect(() => {
     if (linksData) {
       setOrderedLinks(linksData);
@@ -160,7 +160,7 @@ export default function DashboardPage() {
       const newOrderedLinks = result.orderedLinkIds
         .map((id) => links.find((link) => link.id === id)!)
         .filter(Boolean);
-      
+
       updateLinkOrder(newOrderedLinks);
       setReasoning(result.reasoning);
       setShowReasoning(true);
