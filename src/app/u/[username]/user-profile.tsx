@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
 import type { Link } from '@/lib/definitions';
-import { mockLinks } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,13 +16,14 @@ import {
   useFirebase,
   useMemoFirebase,
 } from '@/firebase';
+import type { Theme } from '@/app/dashboard/appearance/page';
 
 function UserProfileContent({ username }: { username: string }) {
   const { firestore, auth, user, isUserLoading } = useFirebase();
+  const [theme, setTheme] = useState<Theme | null>(null);
 
   const linksCollection = useMemoFirebase(
-    () =>
-      user ? collection(firestore, `users/${user.uid}/links`) : null,
+    () => (user ? collection(firestore, `users/${user.uid}/links`) : null),
     [firestore, user]
   );
   const linksQuery = useMemoFirebase(
@@ -33,35 +33,54 @@ function UserProfileContent({ username }: { username: string }) {
         : null,
     [linksCollection]
   );
-  const { data: links, isLoading: isLoadingLinks } = useCollection<Link>(linksQuery);
+  const { data: links, isLoading: isLoadingLinks } = useCollection<Link>(
+    linksQuery
+  );
 
   const userImage = PlaceHolderImages.find((p) => p.id === 'user-avatar');
-  const backgroundImageUrl =
-    'https://images.unsplash.com/photo-1500964757637-c85e8a162699?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxiZWF1dGlmdWwlMjBsYW5kc2NhcGV8ZW58MHx8fHwxNzAzMDk0NDYxfDA&ixlib=rb-4.0.3&q=80&w=1080';
 
   useEffect(() => {
-    // For demo purposes, we'll use a mock user ID.
-    // In a real app, you'd get this from the URL param `username`
-    // and look up the real user ID.
     if (!isUserLoading && !user) {
       initiateAnonymousSignIn(auth);
     }
   }, [isUserLoading, user, auth]);
 
-  const loading = isUserLoading || isLoadingLinks;
+  useEffect(() => {
+    const fetchTheme = async () => {
+      if (user) {
+        const themeRef = doc(firestore, `users/${user.uid}/themes/active`);
+        const docSnap = await getDoc(themeRef);
+        if (docSnap.exists()) {
+          setTheme(docSnap.data() as Theme);
+        } else {
+          // fallback to default if no theme is set
+          setTheme({
+            primaryColor: '#000080',
+            backgroundColor: '#FFFFFF',
+            fontFamily: 'Roboto',
+          });
+        }
+      }
+    };
+    fetchTheme();
+  }, [user, firestore]);
+
+  const loading = isUserLoading || isLoadingLinks || !theme;
+  
+  const dynamicStyles = theme ? {
+    '--public-bg-color': theme.backgroundColor,
+    '--public-primary-color': theme.primaryColor,
+    '--public-font-family': theme.fontFamily,
+    'fontFamily': 'var(--public-font-family)',
+    'backgroundColor': 'var(--public-bg-color)',
+  } as React.CSSProperties : {};
+  
+  const textColor = theme && (theme.backgroundColor === '#000000' || theme.backgroundColor === '#191970') ? '#FFFFFF' : '#000000';
+  const buttonTextColor = theme && (theme.primaryColor === '#FFFFFF' || theme.primaryColor === '#F0F0F0') ? '#000000' : '#FFFFFF';
+  const buttonBgColor = theme ? theme.primaryColor : 'transparent';
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
-      <div className="absolute inset-0 z-0">
-        <Image
-          src={backgroundImageUrl}
-          alt="Background image"
-          fill
-          className="object-cover"
-          data-ai-hint="beautiful landscape"
-        />
-        <div className="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
-      </div>
+    <div style={dynamicStyles} className="relative min-h-screen">
       <div className="relative z-10 mx-auto flex max-w-xl flex-col items-center p-4 pt-16">
         <Avatar className="h-24 w-24 border-4 border-background">
           {userImage && (
@@ -73,8 +92,8 @@ function UserProfileContent({ username }: { username: string }) {
           )}
           <AvatarFallback>U</AvatarFallback>
         </Avatar>
-        <h1 className="mt-4 text-2xl font-bold text-white">@{username}</h1>
-        <p className="mt-1 text-center text-gray-200">
+        <h1 className="mt-4 text-2xl font-bold" style={{ color: textColor }}>@{username}</h1>
+        <p className="mt-1 text-center" style={{ color: textColor }}>
           Welcome to my page! Here are all my important links.
         </p>
 
@@ -90,22 +109,22 @@ function UserProfileContent({ username }: { username: string }) {
               <Button
                 key={link.id}
                 asChild
-                variant="outline"
-                className="h-auto w-full transform bg-white/80 p-4 text-center transition-transform hover:scale-105 hover:bg-white"
+                className="h-auto w-full transform p-4 text-center transition-transform hover:scale-105"
+                style={{ backgroundColor: buttonBgColor, color: buttonTextColor, border: `2px solid ${buttonTextColor}` }}
               >
                 <a href={link.url} target="_blank" rel="noopener noreferrer">
                   <div className="flex w-full items-center">
                     <div className="flex-1 text-left">
-                      <p className="font-semibold text-foreground">
+                      <p className="font-semibold">
                         {link.title}
                       </p>
                       {link.description && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm opacity-90">
                           {link.description}
                         </p>
                       )}
                     </div>
-                    <div className="ml-4 text-right text-muted-foreground">
+                    <div className="ml-4 text-right">
                       <p className="text-sm font-semibold">{link.clicks}</p>
                       <p className="text-xs">clicks</p>
                     </div>

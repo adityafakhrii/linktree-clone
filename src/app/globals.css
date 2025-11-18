@@ -10,7 +10,7 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 240 100% 25%;
+    --primary: 240 100% 25%; /* Navy Blue */
     --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -42,7 +42,7 @@
 
   .dark {
     --background: 0 0% 0%;
-    --foreground: 0 0% 83%;
+    --foreground: 0 0% 83%; /* Light Gray */
     --card: 222.2 84% 4.9%;
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
