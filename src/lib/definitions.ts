@@ -6,7 +6,9 @@ export type Link = {
   description: string;
   url: string;
   clicks: number;
+  position: number;
   createdAt: string | FieldValue;
+  updatedAt: string | FieldValue;
 };
 
 export type AiInsight = {

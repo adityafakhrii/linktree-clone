@@ -29,20 +29,21 @@ export function EditLinkDialog({
   onUpdate,
 }: EditLinkDialogProps) {
   const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState(link.url);
   const [title, setTitle] = useState(link.title);
   const [description, setDescription] = useState(link.description);
   const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title) {
+    if (!title || !url) {
       toast({
-        title: 'Title is required',
+        title: 'URL and Title are required',
         variant: 'destructive',
       });
       return;
     }
-    const updatedLink = { ...link, title, description };
+    const updatedLink = { ...link, url, title, description };
     onUpdate(updatedLink);
     setOpen(false);
   };
@@ -65,10 +66,10 @@ export function EditLinkDialog({
               </Label>
               <Input
                 id="url"
-                value={link.url}
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
                 className="col-span-3"
-                readOnly
-                disabled
+                required
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">

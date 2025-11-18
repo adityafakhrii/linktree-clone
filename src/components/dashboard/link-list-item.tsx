@@ -1,3 +1,7 @@
+'use client';
+
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import {
   BarChart,
   GripVertical,
@@ -27,10 +31,32 @@ export default function LinkListItem({
   onUpdate,
   onDelete,
 }: LinkListItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: link.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 1 : 'auto',
+    opacity: isDragging ? 0.5 : 1,
+  };
+
   return (
-    <div className="flex items-center p-4 transition-colors hover:bg-accent/50">
-      <GripVertical className="h-5 w-5 cursor-grab text-muted-foreground" />
-      <div className="ml-4 flex-1">
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center bg-card p-4 transition-colors hover:bg-accent/50"
+    >
+      <button {...attributes} {...listeners} className="cursor-grab p-2">
+        <GripVertical className="h-5 w-5 text-muted-foreground" />
+      </button>
+      <div className="ml-2 flex-1">
         <p className="font-medium">{link.title}</p>
         <a
           href={link.url}

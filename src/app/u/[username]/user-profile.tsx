@@ -62,7 +62,7 @@ function UserProfileContent({ username }: { username: string }) {
   const linksQuery = useMemoFirebase(
     () =>
       linksCollection
-        ? query(linksCollection, orderBy('createdAt', 'desc'))
+        ? query(linksCollection, orderBy('position', 'asc'))
         : null,
     [linksCollection]
   );
