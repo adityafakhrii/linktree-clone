@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import type { Link } from '@/lib/definitions';
 import { mockLinks } from '@/lib/data';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Link2, Loader2 } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const LOCAL_STORAGE_KEY = 'hublink-links';
@@ -40,8 +40,6 @@ export default function UserProfilePage({
     }
   }, []);
 
-  const resolvedParams = use(Promise.resolve(params));
-
   return (
     <div className="relative min-h-screen bg-background text-foreground">
       <div className="absolute inset-0 z-0">
@@ -66,7 +64,7 @@ export default function UserProfilePage({
           <AvatarFallback>U</AvatarFallback>
         </Avatar>
         <h1 className="mt-4 text-2xl font-bold text-white">
-          @{resolvedParams.username}
+          @{params.username}
         </h1>
         <p className="mt-1 text-center text-gray-200">
           Welcome to my page! Here are all my important links.
