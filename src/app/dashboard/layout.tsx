@@ -8,6 +8,7 @@ import {
   Link2,
   Palette,
   Sparkles,
+  User,
 } from 'lucide-react';
 
 import {
@@ -33,7 +34,7 @@ export default function DashboardLayout({
   const menuItems = [
     {
       href: '/dashboard',
-      label: 'Dashboard',
+      label: 'Links',
       icon: LayoutDashboard,
     },
     {
@@ -50,6 +51,11 @@ export default function DashboardLayout({
       href: '/dashboard/appearance',
       label: 'Appearance',
       icon: Palette,
+    },
+    {
+      href: '/u/user',
+      label: 'Public Profile',
+      icon: User,
     },
   ];
 
