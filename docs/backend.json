@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the HubLink Cerdas application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Link": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Link",
+      "type": "object",
+      "description": "Represents a link managed within the HubLink Cerdas application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Link entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Link)"
+        },
+        "originalUrl": {
+          "type": "string",
+          "description": "The original URL that the link redirects to.",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the link, potentially suggested by the AI assistant."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the link, potentially suggested by the AI assistant."
+        },
+        "clickCount": {
+          "type": "number",
+          "description": "Number of times the link has been clicked."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the link was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the link was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "originalUrl",
+        "title",
+        "description",
+        "clickCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Theme": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Theme",
+      "type": "object",
+      "description": "Represents a theme for customizing the look and feel of the links page.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Theme entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Theme)"
+        },
+        "primaryColor": {
+          "type": "string",
+          "description": "Primary color of the theme (e.g., #000080)."
+        },
+        "secondaryColor": {
+          "type": "string",
+          "description": "Secondary color of the theme (e.g., #FFFFFF)."
+        },
+        "backgroundColor": {
+          "type": "string",
+          "description": "Background color of the theme."
+        },
+        "fontFamily": {
+          "type": "string",
+          "description": "Font family used in the theme (e.g., Roboto)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the theme was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the theme was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "primaryColor",
+        "secondaryColor",
+        "backgroundColor",
+        "fontFamily",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Click": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Click",
+      "type": "object",
+      "description": "Represents a click event on a link.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Click entity."
+        },
+        "linkId": {
+          "type": "string",
+          "description": "Reference to Link. (Relationship: Link 1:N Click)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp indicating when the link was clicked.",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string",
+          "description": "Source of the click (e.g., social media, direct)."
+        },
+        "location": {
+          "type": "string",
+          "description": "Location of the user who clicked the link (e.g., country, city)."
+        }
+      },
+      "required": [
+        "id",
+        "linkId",
+        "timestamp",
+        "source",
+        "location"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Authorization relies on matching `request.auth.uid` with `{userId}`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/links/{linkId}",
+        "definition": {
+          "entityName": "Link",
+          "schema": {
+            "$ref": "#/backend/entities/Link"
+          },
+          "description": "Stores links created by a specific user. Authorization is based on the `userId` path segment.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "linkId",
+              "description": "The unique identifier for the link."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/themes/{themeId}",
+        "definition": {
+          "entityName": "Theme",
+          "schema": {
+            "$ref": "#/backend/entities/Theme"
+          },
+          "description": "Stores themes created by a specific user.  Authorization is based on the `userId` path segment.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "themeId",
+              "description": "The unique identifier for the theme."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/links/{linkId}/clicks/{clickId}",
+        "definition": {
+          "entityName": "Click",
+          "schema": {
+            "$ref": "#/backend/entities/Click"
+          },
+          "description": "Stores click event data for a specific link. Authorization is implicitly tied to the link's ownership via the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "linkId",
+              "description": "The unique identifier for the link."
+            },
+            {
+              "name": "clickId",
+              "description": "The unique identifier for the click event."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to store links and associated data securely and scalably. It leverages path-based ownership for private user data (links, themes) and subcollections to organize related entities. This design prioritizes authorization independence by avoiding hierarchical `get()` calls in security rules.  Links, Themes and Clicks are stored in subcollections under each user, enabling secure list operations and making ownership clear.\n\n**Authorization Independence:** The structure achieves authorization independence as there are no `get()` calls needed in the rules. User-specific data (links, themes) resides under the `/users/{userId}` path, and authorization is based on `request.auth.uid` matching the `{userId}`.\n\n**QAPs (Rules are not Filters):** The structure enables secure `list` operations because each collection is dedicated to a single entity type (links, themes, clicks) and all documents within a collection share the same security requirements.  Data segregation ensures that rules do not act as filters, preventing unintended data exposure.\n\n**Explanation of Paths:**\n*   `/users/{userId}`: Stores user profiles.  Authorization relies on matching `request.auth.uid` with `{userId}`.\n*   `/users/{userId}/links/{linkId}`: Stores links created by a specific user. Authorization is based on the `userId` path segment. Each link document contains information on the original URL, title, description, and click count, along with timestamps.\n*   `/users/{userId}/themes/{themeId}`: Stores themes created by a specific user.  Authorization is based on the `userId` path segment. Each theme document contains information on color choices and font used on the link page.\n*   `/users/{userId}/links/{linkId}/clicks/{clickId}`: Stores click event data for a specific link. Authorization is implicitly tied to the link's ownership via the path."
+  }
+}

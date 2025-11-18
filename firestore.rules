@@ -1,0 +1,122 @@
+/**
+ * @fileOverview Firestore Security Rules for HubLink Cerdas.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user has full control over their own data,
+ * which is stored under their respective user ID in Firestore. No cross-user access is permitted except where explicitly allowed.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile data. Only the authenticated user with matching {userId} can read or write their own profile.
+ * - /users/{userId}/links/{linkId}: Stores links created by the user. Only the user with matching {userId} can read, create, update, or delete links under their ID.
+ * - /users/{userId}/themes/{themeId}: Stores themes created by the user.  Only the user with matching {userId} can manage their themes.
+ * - /users/{userId}/links/{linkId}/clicks/{clickId}: Stores click event data for links.  Access is implicitly controlled via the parent link's ownership.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed.
+ * - All data is private to the owning user unless otherwise specified.
+ *
+ * Denormalization for Authorization:
+ * - The data structure inherently denormalizes ownership by nesting data under the `/users/{userId}` path.
+ *   This allows rules to efficiently verify ownership based on the path without requiring additional `get()` calls.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Enforces user-level access control for user profiles. Only the authenticated user can manage their own profile.
+     * @path /users/{userId}
+     * @allow (create, update, get, delete, list) User 'user_abc' can manage their own profile at /users/user_abc.
+     * @deny (create, update, get, delete, list) User 'user_xyz' attempts to manage profile /users/user_abc.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false; // Disable listing all users
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-level access control for links. Only the authenticated user can manage their own links.
+     * @path /users/{userId}/links/{linkId}
+     * @allow (create, update, get, delete, list) User 'user_abc' can manage their own link at /users/user_abc/links/link_123.
+     * @deny (create, update, get, delete, list) User 'user_xyz' attempts to manage link /users/user_abc/links/link_123.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/links/{linkId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-level access control for themes. Only the authenticated user can manage their own themes.
+     * @path /users/{userId}/themes/{themeId}
+     * @allow (create, update, get, delete, list) User 'user_abc' can manage their own theme at /users/user_abc/themes/theme_123.
+     * @deny (create, update, get, delete, list) User 'user_xyz' attempts to manage theme /users/user_abc/themes/theme_123.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/themes/{themeId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-level access control for clicks. Only the authenticated user can manage the clicks associated with their links.
+     * @path /users/{userId}/links/{linkId}/clicks/{clickId}
+     * @allow (create, update, get, delete, list) User 'user_abc' can manage the click events associated with link 'link_123' at /users/user_abc/links/link_123/clicks/click_456.
+     * @deny (create, update, get, delete, list) User 'user_xyz' attempts to manage click event /users/user_abc/links/link_123/clicks/click_456.
+     * @principle Enforces document ownership for all operations, inheriting ownership from the parent link.
+     */
+    match /users/{userId}/links/{linkId}/clicks/{clickId} {
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
